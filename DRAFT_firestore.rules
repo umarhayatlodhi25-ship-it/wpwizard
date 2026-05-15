@@ -1,0 +1,109 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Default Deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helpers ---
+    function isSignedIn() { return request.auth != null; }
+    function getUserData() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
+    function isSuperAdmin() { return isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
+    function isSchoolAdmin(schoolId) { 
+      let userData = getUserData();
+      return isSignedIn() && userData.schoolId == schoolId && userData.role == 'school-admin'; 
+    }
+    function isMemberOfSchool(schoolId) {
+      return isSignedIn() && getUserData().schoolId == schoolId;
+    }
+    function isValidId(id) { return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); }
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+    
+    // --- Validation Blueprints ---
+    
+    function isValidSchool(data) {
+      return data.name is string && data.name.size() > 0 && data.name.size() <= 100 &&
+             data.subscriptionPlan in ['monthly', 'yearly'] &&
+             data.isActive is bool;
+    }
+    
+    function isValidUser(data) {
+      return data.uid == request.auth.uid &&
+             data.email is string &&
+             data.role in ['super-admin', 'school-admin', 'teacher', 'student', 'parent'] &&
+             data.isActive is bool;
+    }
+    
+    function isValidStudent(data) {
+      return data.schoolId is string && isValidId(data.schoolId) &&
+             data.name is string && data.name.size() <= 100 &&
+             data.class is string &&
+             data.isActive is bool;
+    }
+
+    function isValidInquiry(data) {
+      return data.schoolId is string && isValidId(data.schoolId) &&
+             data.studentName is string &&
+             data.status in ['pending', 'followed-up', 'admitted', 'closed'];
+    }
+
+    // --- Match Rules ---
+
+    // Schools Collection: Only Super Admin can manage
+    match /schools/{schoolId} {
+      allow read: if isSignedIn(); // Basic read for all, or filter by school
+      allow write: if isSuperAdmin() && isValidId(schoolId) && isValidSchool(incoming());
+    }
+
+    // Admins Collection: Only Super Admin can manage
+    match /admins/{adminId} {
+      allow read, write: if isSuperAdmin();
+    }
+
+    // Users Collection
+    match /users/{userId} {
+      allow read: if isSignedIn() && (request.auth.uid == userId || isSuperAdmin() || isSchoolAdmin(existing().schoolId));
+      allow create: if isSignedIn() && request.auth.uid == userId && isValidUser(incoming());
+      allow update: if isSignedIn() && (
+        (request.auth.uid == userId && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'photoUrl'])) ||
+        (isSuperAdmin() || isSchoolAdmin(existing().schoolId))
+      );
+    }
+
+    // Students Collection
+    match /students/{studentId} {
+      allow list: if isSignedIn() && resource.data.schoolId == getUserData().schoolId;
+      allow get: if isSignedIn() && resource.data.schoolId == getUserData().schoolId;
+      allow create: if isSchoolAdmin(incoming().schoolId) && isValidId(studentId) && isValidStudent(incoming());
+      allow update: if isSchoolAdmin(existing().schoolId) && isValidStudent(incoming()) && incoming().schoolId == existing().schoolId;
+      allow delete: if isSchoolAdmin(existing().schoolId);
+    }
+
+    // Inquiries Collection
+    match /inquiries/{inquiryId} {
+      allow list, get: if isMemberOfSchool(resource.data.schoolId);
+      allow create: if isMemberOfSchool(incoming().schoolId) && isValidInquiry(incoming());
+      allow update: if isMemberOfSchool(existing().schoolId) && isValidInquiry(incoming()) && incoming().schoolId == existing().schoolId;
+    }
+
+    // Attendance, Fee Challans, Staff etc. - Follow similar patterns
+    // For brevity in first draft, I will apply a general pattern below and expand later if needed.
+    
+    match /staff/{staffId} {
+      allow list, get: if isMemberOfSchool(resource.data.schoolId);
+      allow write: if isSchoolAdmin(incoming().schoolId || existing().schoolId);
+    }
+    
+    match /attendance/{atId} {
+      allow list, get: if isMemberOfSchool(resource.data.schoolId);
+      allow write: if isMemberOfSchool(incoming().schoolId || existing().schoolId) && (getUserData().role in ['teacher', 'school-admin']);
+    }
+    
+    match /challans/{chId} {
+      allow list, get: if isMemberOfSchool(resource.data.schoolId);
+      allow write: if isSchoolAdmin(incoming().schoolId || existing().schoolId);
+    }
+  }
+}

@@ -1,0 +1,161 @@
+{
+  "entities": {
+    "School": {
+      "title": "School",
+      "description": "Represents a school registered in the SaaS platform.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "The name of the school." },
+        "address": { "type": "string" },
+        "phone": { "type": "string" },
+        "email": { "type": "string" },
+        "logoUrl": { "type": "string" },
+        "domain": { "type": "string", "description": "Custom domain or subdomain." },
+        "subscriptionPlan": { "type": "string", "enum": ["monthly", "yearly"] },
+        "subscriptionExpiry": { "type": "string", "format": "date-time" },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "subscriptionPlan", "isActive"]
+    },
+    "User": {
+      "title": "User",
+      "description": "System user with role-based access.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "role": { "type": "string", "enum": ["super-admin", "school-admin", "teacher", "student", "parent"] },
+        "schoolId": { "type": "string", "description": "Null for super-admin." },
+        "name": { "type": "string" },
+        "photoUrl": { "type": "string" },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "role", "isActive"]
+    },
+    "Student": {
+      "title": "Student",
+      "description": "Student record belonging to a school.",
+      "type": "object",
+      "properties": {
+        "schoolId": { "type": "string" },
+        "rollNo": { "type": "string" },
+        "name": { "type": "string" },
+        "fatherName": { "type": "string" },
+        "class": { "type": "string" },
+        "section": { "type": "string" },
+        "dob": { "type": "string", "format": "date" },
+        "admissionDate": { "type": "string", "format": "date" },
+        "phone": { "type": "string" },
+        "address": { "type": "string" },
+        "gender": { "type": "string", "enum": ["male", "female", "other"] },
+        "isActive": { "type": "boolean" }
+      },
+      "required": ["schoolId", "name", "class", "isActive"]
+    },
+    "Teacher": {
+      "title": "Teacher / Staff",
+      "description": "Staff record belonging to a school.",
+      "type": "object",
+      "properties": {
+        "schoolId": { "type": "string" },
+        "employeeId": { "type": "string" },
+        "name": { "type": "string" },
+        "designation": { "type": "string" },
+        "department": { "type": "string" },
+        "phone": { "type": "string" },
+        "email": { "type": "string" },
+        "salary": { "type": "number" },
+        "joiningDate": { "type": "string", "format": "date" },
+        "isActive": { "type": "boolean" }
+      },
+      "required": ["schoolId", "name", "designation", "isActive"]
+    },
+    "Attendance": {
+      "title": "Attendance",
+      "description": "Daily attendance records.",
+      "type": "object",
+      "properties": {
+        "schoolId": { "type": "string" },
+        "userId": { "type": "string", "description": "Student or Staff ID" },
+        "userType": { "type": "string", "enum": ["student", "staff"] },
+        "date": { "type": "string", "format": "date" },
+        "status": { "type": "string", "enum": ["present", "absent", "leave", "late"] },
+        "markedBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["schoolId", "userId", "userType", "date", "status"]
+    },
+    "FeeChallan": {
+      "title": "Fee Challan",
+      "description": "Fee invoices/challans for students.",
+      "type": "object",
+      "properties": {
+        "schoolId": { "type": "string" },
+        "studentId": { "type": "string" },
+        "month": { "type": "string" },
+        "year": { "type": "number" },
+        "totalAmount": { "type": "number" },
+        "dueDate": { "type": "string", "format": "date" },
+        "status": { "type": "string", "enum": ["unpaid", "paid", "partial"] },
+        "paidAmount": { "type": "number" },
+        "paymentDate": { "type": "string", "format": "date-time" },
+        "fees": { "type": "object", "description": "Breakdown of fees" }
+      },
+      "required": ["schoolId", "studentId", "month", "year", "totalAmount", "status"]
+    },
+    "Inquiry": {
+      "title": "Inquiry",
+      "description": "Admission inquiries.",
+      "type": "object",
+      "properties": {
+        "schoolId": { "type": "string" },
+        "studentName": { "type": "string" },
+        "fatherName": { "type": "string" },
+        "phone": { "type": "string" },
+        "class": { "type": "string" },
+        "source": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "followed-up", "admitted", "closed"] },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["schoolId", "studentName", "phone", "status"]
+    }
+  },
+  "firestore": {
+    "schools": {
+      "schema": "School",
+      "description": "Master list of schools in the SaaS platform."
+    },
+    "users": {
+      "schema": "User",
+      "description": "Global user registry linking users to schools."
+    },
+    "students": {
+      "schema": "Student",
+      "description": "Student records for schools."
+    },
+    "staff": {
+      "schema": "Teacher",
+      "description": "Staff and teacher records for schools."
+    },
+    "attendance": {
+      "schema": "Attendance",
+      "description": "Attendance logs."
+    },
+    "challans": {
+      "schema": "FeeChallan",
+      "description": "Fee challans and payments."
+    },
+    "inquiries": {
+      "schema": "Inquiry",
+      "description": "Admissions inquiries."
+    },
+    "admins": {
+      "schema": "User",
+      "description": "Dedicated collection for Super Admins for easier security rules."
+    }
+  }
+}

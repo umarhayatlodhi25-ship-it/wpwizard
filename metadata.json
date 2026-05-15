@@ -1,0 +1,8 @@
+{
+  "name": "TaleemiDunya Pro",
+  "description": "A professional multi-school SaaS platform for school management, featuring isolated tenant data, comprehensive modules for students, staff, attendance, fees, and more, with dedicated panels for super admins, school admins, teachers, students, and parents.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
